@@ -323,7 +323,7 @@ Réglages communs aux jeux SEGA (Initial D Zero, 6, 7, 8, SWDC…) :
 TITLE_SERVER = ARTEMIS          ; LOCAL = hors ligne, ARTEMIS = ArcServer
 TITLE_HOST = 192.168.1.50       ; IP d'ArcServer (sans http:// ni port)
 TITLE_PORT = 80                 ; le port de server.port
-AIME_ACCESS_CODE = 53701337000000000001   ; carte virtuelle (si pas de lecteur)
+AIME_ACCESS_CODE = 01234567890123456789   ; carte virtuelle (si pas de lecteur)
 CARD_READER = PCSC              ; lecteur réel (voir section 8)
 CARD_READER_DEVICE =            ; vide = le premier lecteur trouvé
 ```

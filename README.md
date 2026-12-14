@@ -17,6 +17,13 @@ SEGA World Drivers Championship, Mario Kart Arcade GP DX (partiel), Wangan Midni
 les profils par carte de Batman, Dirty Drivin', Fast & Furious, Wacky Races, Battle Gear 4 Tuned, F-Zero AX,
 Club Kart. Statut de chaque jeu dans le [tutoriel](TUTORIEL.md#1-jeux-pris-en-charge).
 
+## Nouveau dans la 1.1.0
+
+- ArcServer peut tourner sur le PC d'une borne (le « master ») : option `ports.store_monitor_bind` dans
+  `config/id8.yaml`, avec `SERVER_PORT_SHIFT = 10000` de windowsloader sur chaque borne Initial D 6 / 7 / 8.
+  Pas encore testé sur borne, et l'option windowsloader arrive dans une prochaine release. Voir le
+  [tutoriel, section 5.1](TUTORIEL.md#51-arcserver-sur-le-pc-dune-borne-master). Sans ces réglages, rien ne change.
+
 ## Édition LAN
 
 - Seules les machines du réseau local (10/8, 172.16/12, 192.168/16, loopback) sont servies ; tout le reste est refusé.

@@ -26,7 +26,7 @@ local.
 2. [Ce qu'il te faut](#2-ce-quil-te-faut)
 3. [Installation](#3-installation) : Windows, Linux, Docker
 4. [Configuration du serveur](#4-configuration-du-serveur)
-5. [Ports et pare-feu](#5-ports-et-pare-feu)
+5. [Ports et pare-feu](#5-ports-et-pare-feu) : et [ArcServer sur le PC d'une borne](#51-arcserver-sur-le-pc-dune-borne-master)
 6. [Premier lancement et vérifications](#6-premier-lancement-et-vérifications)
 7. [Brancher les jeux](#7-brancher-les-jeux) : windowsloader, linuxloader, Flycast, Dolphin, bornes réelles
 8. [Cartes, badges NFC et lecteurs](#8-cartes-badges-nfc-et-lecteurs)
@@ -163,6 +163,9 @@ Pare-feu (si `ufw` est actif), en n'autorisant que ton réseau local :
 sudo ufw allow from 192.168.1.0/24 to any port 80,8080,8443,9002,10000,22345,51783 proto tcp
 sudo ufw allow from 192.168.1.0/24 to any port 2468:33030 proto tcp
 sudo ufw allow from 192.168.1.0/24 to any port 2469:51784 proto udp
+# seulement si ArcServer tourne sur le PC d'une borne (section 5.1) :
+sudo ufw allow from 192.168.1.0/24 to any port 61783 proto tcp
+sudo ufw allow from 192.168.1.0/24 to any port 61457,61784 proto udp
 ```
 
 ### 3.3 Docker
@@ -217,7 +220,7 @@ Chaque jeu a son fichier, avec au minimum `server.enable: True` (mettre `False` 
 | Fichier | Jeu(x) | Réglages utiles |
 |---|---|---|
 | `idz.yaml` | Initial D Zero | `server.news` (texte affiché sur la borne), ports `userdb` 10000, `match` 10010, `echo` 10020 |
-| `id8.yaml` | Initial D 8 / 7 / 6 | ports `store_monitor` 51457 (UDP), `store_db` 51783 (TCP), `store_db_bind` (= `store_db` en natif) ; `timing.first_byte_wait_ms` |
+| `id8.yaml` | Initial D 8 / 7 / 6 | ports `store_monitor` 51457 (UDP), `store_monitor_bind` (= `store_monitor` par défaut), `store_db` 51783 (TCP), `store_db_bind` (= `store_db` en natif) ; `timing.first_byte_wait_ms` |
 | `id45.yaml` | Initial D 4 / 5 export | `export_country` : CHN, HKG, KOR, MYS, SGP ou TWN (pas JPN, refusé par ces versions) |
 | `idac.yaml` | Initial D THE ARCADE | saisons, événements, manches (voir l'exemple d'ARTEMiS pour toutes les clés) |
 | `swdc.yaml` | SEGA World Drivers Championship | rien à changer |
@@ -269,12 +272,62 @@ tous les autres jeux.
 | 51457 | UDP | Initial D 8, server box |
 | 51783 | TCP | Initial D 8, base de la salle (STORE_DB) |
 | 51784 | UDP | Initial D 8, test « DB alive » |
+| 61457 (UDP), 61783 (TCP), 61784 (UDP) | | Initial D 8, seulement quand ArcServer tourne sur le PC d'une borne (section 5.1) |
 | 2468, 6666, 9876, 11876, 11976, 12929, 13029, 19876, 21876, 21976, 22929, 23029, 26666, 31876, 31976, 32929, 33029 | TCP | Initial D 4 / 5 export (INID) |
 | les mêmes + 1, 12353, 12354, 13345, 13346, 13349, 13350, 22353, 22354 | UDP | Initial D 4 / 5 export, server box et échos |
 | 20001, 20002, 22877, 22977 | UDP | Initial D THE ARCADE, échos réseau |
 
 Sous Windows, `open-firewall.bat` ouvre tout cela pour le profil réseau **Privé** uniquement. Ne redirige
 **aucun** de ces ports sur ta box : l'édition LAN refuserait de toute façon les connexions venant d'Internet.
+
+### 5.1 ArcServer sur le PC d'une borne (master)
+
+Le plus simple reste un PC à part pour ArcServer. Mais ArcServer peut aussi tourner sur le PC d'une des bornes
+(le « master »). Le problème : sur ce PC, le jeu (ou sa server box) veut les mêmes ports qu'ArcServer.
+
+| Jeu sur le PC master | Ce qui tourne | Ports en conflit avec ArcServer |
+|---|---|---|
+| Initial D 6, 7, 8 | le jeu lui-même | UDP 51457 (server box). La borne 2 confond aussi le jeu de la borne 1 et la server box : même IP, même port |
+| Initial D Zero | `ServerBoxD8_Nu_x64.exe`, la server box Sega de la borne 1 | TCP 51783 (STORE_DB) et UDP 51457 |
+| Initial D 4 / 5 | le jeu, par linuxloader | pas encore vérifié (peut-être UDP 13345 / 13346) |
+| Initial D THE ARCADE | le jeu | aucun |
+
+La solution : ArcServer écoute 10000 ports plus haut (61457 et 61783), et windowsloader, sur chaque borne, envoie
+à ces ports ce que le jeu envoie au serveur, puis remet les anciens ports sur les réponses. Le jeu ne voit pas la
+différence.
+
+ArcServer, `config/id8.yaml` :
+
+```yaml
+ports:
+  store_monitor: 51457
+  store_monitor_bind: 61457   # au lieu de 51457
+  store_db: 51783
+  store_db_bind: 61783        # au lieu de 51783 ; le test « DB alive » passe alors sur 61784
+```
+
+Pare-feu du PC master : UDP 61457, TCP 61783 et UDP 61784 (`open-firewall.bat` les ouvre déjà ; sous Linux, voir
+les lignes `ufw` de la section 3.2).
+
+`windowsloader.ini` de **chaque** borne Initial D 6, 7 ou 8, le master **et** les autres (le serveur a changé de
+ports pour tout le monde) :
+
+```ini
+[Game.initiald8]
+TITLE_HOST = 192.168.1.50       ; l'IP du PC master
+SERVER_PORT_SHIFT = 10000
+```
+
+Même ligne dans `[Game.initiald7]` et `[Game.initiald6]` si ces jeux sont utilisés. Initial D Zero n'a besoin
+d'aucun réglage dans windowsloader : il suffit qu'ArcServer ait quitté 51457 et 51783.
+
+Sans ces réglages, rien ne change : ArcServer garde ses ports habituels.
+
+> **Attention :**
+> - L'option `SERVER_PORT_SHIFT` n'est **pas encore dans une release de windowsloader** : le correctif arrive.
+> - Ce mode n'a **pas encore été testé sur une vraie borne**. Si ça coince, envoie les deux journaux (windowsloader
+>   et ArcServer). Au démarrage, ArcServer doit afficher `ID8 server box on UDP 61457 (cabinets dial :51457 ...)`.
+> - Initial D 4 / 5 n'est pas vérifié : garde un PC à part pour ArcServer avec ces jeux.
 
 ---
 

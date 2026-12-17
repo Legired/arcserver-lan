@@ -1,44 +1,36 @@
 # ArcServer LAN
 
-Serveur pour jeux d'arcade, **édition réseau local** : cartes Aime, Banapass et badges NFC, profils, records et
-classements, pour une salle ou une soirée entre amis. Basé sur le fonctionnement d'ARTEMiS, réécrit en C# (.NET 8).
+*[Français](README.fr.md)*
 
-Ce dépôt ne contient **que les binaires** (dans les [releases](../../releases)) et la documentation.
+A server for arcade games, **local network edition**: Aime, Banapass and NFC badge cards, profiles, records and
+rankings, for an arcade room or a game night with friends. Based on the way ARTEMiS works, rewritten in C# (.NET 8).
 
-- **Tutoriel complet (jeux pris en charge, installation, configuration LAN, émulateurs, cartes) :
-  [TUTORIEL.md](TUTORIEL.md)**
-- Windows : `ArcServer-LAN-<version>-win-x64.zip`, décompresser, régler `config/core.yaml`, lancer `start.bat`.
-- Linux / Docker : `ArcServer-LAN-<version>-linux-x64.tar.gz` (service systemd et `docker-compose.yml` inclus).
+This repository contains **only the binaries** (in the [releases](../../releases)) and the documentation.
 
-## Jeux
+- **Complete guide (supported games, installation, LAN setup, emulators, cards):
+  [TUTORIAL.md](TUTORIAL.md)** (in French: [TUTORIEL.md](TUTORIEL.md))
+- Windows: `ArcServer-LAN-<version>-win-x64.zip`, unzip, set up `config/core.yaml`, run `start.bat`.
+- Linux / Docker: `ArcServer-LAN-<version>-linux-x64.tar.gz` (systemd service and `docker-compose.yml` included).
 
-Initial D Zero, Initial D 8 Infinity (et routes carte ID7 / ID6), Initial D 4 / 5 export, Initial D THE ARCADE,
-SEGA World Drivers Championship, Mario Kart Arcade GP DX (partiel), Wangan Midnight Maximum Tune 6 / 6R / 6RR, et
-les profils par carte de Batman, Dirty Drivin', Fast & Furious, Wacky Races, Battle Gear 4 Tuned, F-Zero AX,
-Club Kart. Statut de chaque jeu dans le [tutoriel](TUTORIEL.md#1-jeux-pris-en-charge).
+## Games
 
-## Nouveau dans la 1.1.0
+Initial D Zero, Initial D 8 Infinity (and ID7 / ID6 card routes), Initial D 4 / 5 export, Initial D THE ARCADE,
+SEGA World Drivers Championship, Mario Kart Arcade GP DX (partial), Wangan Midnight Maximum Tune 6 / 6R / 6RR, and
+the per-card profiles of Batman, Dirty Drivin', Fast & Furious, Wacky Races, Battle Gear 4 Tuned, F-Zero AX and
+Club Kart. Each game's status is in the [guide](TUTORIAL.md#1-supported-games).
 
-- ArcServer peut tourner sur le PC d'une borne (le « master ») : option `ports.store_monitor_bind` dans
-  `config/id8.yaml`, avec `SERVER_PORT_SHIFT = 10000` de windowsloader sur chaque borne Initial D 6 / 7 / 8.
-  Pas encore testé sur borne, et l'option windowsloader arrive dans une prochaine release. Voir le
-  [tutoriel, section 5.1](TUTORIEL.md#51-arcserver-sur-le-pc-dune-borne-master). Sans ces réglages, rien ne change.
+## New in 1.1.0
 
-## Édition LAN
+- ArcServer can run on a cabinet's PC (the "master"): the `ports.store_monitor_bind` option in
+  `config/id8.yaml`, with windowsloader's `SERVER_PORT_SHIFT = 10000` on each Initial D 6 / 7 / 8 cabinet.
+  Not tested on a cabinet yet, and the windowsloader option is coming in a future release. See the
+  [guide, section 5.1](TUTORIAL.md#51-arcserver-on-a-cabinets-pc-master). Without these settings, nothing changes.
 
-- Seules les machines du réseau local (10/8, 172.16/12, 192.168/16, loopback) sont servies ; tout le reste est refusé.
-- Pas de combat en ligne (matching d'Initial D THE ARCADE coupé, aucun relais UDP).
-- Base SQLite intégrée, certificats créés au premier lancement : rien d'autre à installer.
+## LAN edition
 
----
-
-## English
-
-**ArcServer LAN** is an arcade game server (Aime / Banapass / NFC cards, profiles, records) for a local network
-only: no online play, and only private-network clients are served. This repository holds the binaries (see
-Releases) and the documentation; the full guide is in French: [TUTORIEL.md](TUTORIEL.md). Quick start: unzip, set
-`server.hostname` in `config/core.yaml` to the server's LAN IP, run `start.bat` (Windows) or `start.sh` /
-`docker compose up -d --build` (Linux).
+- Only machines on the local network (10/8, 172.16/12, 192.168/16, loopback) are served; everything else is refused.
+- No online battles (Initial D THE ARCADE's matching is turned off, no UDP relay).
+- Built-in SQLite database, certificates created on the first start: nothing else to install.
 
 Games, names and trademarks belong to their owners. No game files are included. Private, non-commercial use.
 Third-party components: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

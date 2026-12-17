@@ -1,5 +1,7 @@
 # ArcServer LAN : le tutoriel complet
 
+*[English](TUTORIAL.md)*
+
 ArcServer est un serveur pour jeux d'arcade : il garde les cartes des joueurs (Aime, Banapass, badges NFC),
 leurs profils et leurs records, et répond aux bornes à la place des serveurs d'origine qui n'existent plus.
 Il reprend le fonctionnement d'[ARTEMiS](https://gitea.tendokyu.moe/Hay1tsme/artemis), réécrit en C# (.NET 8),

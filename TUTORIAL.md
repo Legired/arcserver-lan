@@ -13,7 +13,8 @@ your local network.
 - Only the machines on your local network are served: `10.x.x.x`, `172.16.x.x` to `172.31.x.x`, `192.168.x.x`,
   `127.0.0.1` and link-local addresses. Any connection from the Internet is refused, on every port (HTTP,
   Aime, game databases, UDP).
-- No online battles: Initial D THE ARCADE's online matching answers "no opponent" and no UDP relay is open.
+- No online battles: Initial D THE ARCADE's online matching answers "no opponent", Initial D 6, 7 and 8's
+  national duel is off, and no UDP relay is open. The server sends nothing to the Internet.
   In-store battles (cabinets linked together over the LAN) do not go through the server and still work.
 - `X-Forwarded-For` headers are ignored (no proxy, no public domain name).
 - The certificates and keys it needs are created on the first start (no OpenSSL needed).
@@ -31,7 +32,7 @@ your local network.
 6. [First start and checks](#6-first-start-and-checks)
 7. [Connecting the games](#7-connecting-the-games): windowsloader, linuxloader, Flycast, Dolphin, real cabinets
 8. [Cards, NFC badges and readers](#8-cards-nfc-badges-and-readers)
-9. [The website](#9-the-website)
+9. [The website and administration](#9-the-website-and-administration): accounts, Games page, events, name and region, keychips
 10. [Backup, updates, MariaDB](#10-backup-updates-mariadb)
 11. [Troubleshooting](#11-troubleshooting)
 12. [Licenses](#12-licenses)
@@ -40,7 +41,9 @@ your local network.
 
 ## 1. Supported games
 
-Status: **OK** = played on real cabinets, from the card all the way to the server. **Partial** = the card and
+Status: **OK** = played on real cabinets, from the card all the way to the server. **OK on a PC** = the real
+game played on a PC with windowsloader against this edition (new card, race, result kept), not on a cabinet
+yet. **Partial** = the card and
 the profile work, some features are only acknowledged. **Not tested** = the code is there but has not been
 tried on a cabinet.
 
@@ -49,16 +52,16 @@ tried on a cabinet.
 | Game | Game code | Module | Status | Notes |
 |---|---|---|---|---|
 | Initial D Arcade Stage Zero | SDDF | `idz` | OK | binary UserDB, the cabinet's news |
-| Initial D Arcade Stage 8 Infinity | SBZZ | `id8` | OK | UDP server box, store database (STORE_DB), 2 KB card kept on the server, rankings |
-| Initial D Arcade Stage 7 AAX | SBYD | `id8` | Not tested | card routes present |
-| Initial D Arcade Stage 6 AA | SBUU | `id8` | Not tested | card routes present |
+| Initial D Arcade Stage 8 Infinity | SBZZ | `id8` | OK | UDP server box, store database (STORE_DB), 2 KB card kept on the server, rankings, events set on the website. Played again with 1.2.0 |
+| Initial D Arcade Stage 7 AAX | SBYD | `id8` | OK on a PC | every request of the game is answered, card kept on the server, time attack place |
+| Initial D Arcade Stage 6 AA | SBUU | `id8` | OK on a PC | every request of the game is answered, card kept on the server; a story race was played, time attack not tried |
 | Initial D Arcade Stage 4 / 5 (export versions) | SBJJ, SBPF, SBNK, SBML, SBTS, SBQZ, SBRY | `id45` | OK | INID protocol, the card is kept on the server |
-| Initial D THE ARCADE (seasons 1 to 5) | SDGT | `idac` | Not tested here | full module, **no online battles** in this edition; needs ARTEMiS's IDAC data (see 4.3) |
+| Initial D THE ARCADE (1.50 to 3.21, seasons 1 to 5) | SDGT | `idac` | OK on a PC (3.00) | **no online battles** in this edition; needs ARTEMiS's IDAC data (see 4.3) and port 271 |
 | SEGA World Drivers Championship | SDDS | `swdc` | OK | no matching server: no network races |
 | Mario Kart Arcade GP DX | SBZB | `mkdx` | Partial | Banapass card, profile, avatar; the other requests are acknowledged and noted in the log |
 | Wangan Midnight Maximum Tune 6 / 6R / 6RR | SBWJ | `wangan` | OK | Banapass card, HTTPS protobuf server on its own port (9002) |
 
-Wangan Midnight Maximum Tune 5 / 5DX+ are not supported yet.
+Wangan Midnight Maximum Tune 5 / 5DX+ are not served by this edition.
 
 ### Games with no original network: per-card profiles (`rawthrills` module)
 
@@ -75,6 +78,12 @@ ArcServer, under the card's code: the profile follows the player from one cabine
 | F-Zero AX | Dolphin + FZeroCard bridge | OK | Triforce card stored on the server |
 | Club Kart | Flycast + ClubKartCard bridge | OK | magnetic card stored on the server |
 | Wangan Midnight Maximum Tune 3 / 3DX+ | linuxloader | Not tested | magnetic cards; upload to the server not checked yet |
+
+### SEGA Model 2 / Model 3 classics (`supermodel` module), new in 1.2.0
+
+Daytona USA, Sega Rally, Scud Race and the other Model 2 and Model 3 games run by Supermodel: the best scores of
+every cabinet are brought together in the game's own tables and on the website. You need a Supermodel build with
+the `-score-server` option (see 7.6); the official one does not have it. Not tested in the LAN edition.
 
 **Common limit:** to read real badges, you need an emulator that supports an NFC reader (windowsloader,
 linuxloader, Flycast or Dolphin with their card bridge). Without a reader, windowsloader can also insert a
@@ -112,8 +121,10 @@ Each archive contains:
 ArcServer(.exe)          the server
 config/                  the settings (core.yaml + one file per game)
 data/                    the SQLite database, created on the first start
-titles/idac/data/        to fill in for Initial D THE ARCADE
-TUTORIEL.md              this guide (in French)
+titles/idac/data/        to fill in for Initial D THE ARCADE (see 4.3)
+titles/idac/data-arcserver/  our IDAC event files, to copy over it
+TUTORIAL.md, TUTORIEL.md this guide, in English and in French
+ArcServerManager.exe     (Windows) the server in a window (in French), instead of start.bat if you like
 start.bat / start.sh     start script
 open-firewall.bat        (Windows) opens the ports
 arcserver.service        (Linux) systemd service
@@ -128,6 +139,9 @@ Dockerfile, docker-compose.yml   (Linux) Docker
    Check that your Windows network is set to "Private" (Settings > Network & Internet > the connection's
    properties).
 4. Double-click `start.bat`. The window shows the log; leave it open while people play.
+
+`ArcServerManager.exe` does the same in a window, in French only: start, stop, log, players, cards, games. It
+changes the same settings. Do not use both at once. It is less tried than `start.bat`.
 
 To start ArcServer when Windows starts: a shortcut to `start.bat` in `shell:startup` (Win+R, type
 `shell:startup`), or a scheduled task "At log on".
@@ -160,7 +174,7 @@ Port 80 is a "privileged" port. Two options:
 Firewall (if `ufw` is active), allowing only your local network:
 
 ```sh
-sudo ufw allow from 192.168.1.0/24 to any port 80,8080,8443,9002,10000,22345,51783 proto tcp
+sudo ufw allow from 192.168.1.0/24 to any port 80,271,8080,8443,9002,10000,22345,51783 proto tcp
 sudo ufw allow from 192.168.1.0/24 to any port 2468:33030 proto tcp
 sudo ufw allow from 192.168.1.0/24 to any port 2469:51784 proto udp
 # only if ArcServer runs on a cabinet's PC (section 5.1):
@@ -201,12 +215,17 @@ ArcServer after every change.
 | `server.listen_address` | `0.0.0.0` | listen on every network card |
 | `server.hostname` | **the server's LAN IP** | the address given to the cabinets: **change it** |
 | `server.port` | `80` | title server and ALL.Net (HTTP) |
+| `server.name` | `ArcServer` | the server's name, shown by the games and the website (30 characters, no accents); also on the server name and region page |
+| `server.region_id` / `region_name` | `1` / `JAPAN` | the region the games show; also on that page |
 | `server.is_develop` | `False` | `True` = very detailed log (slower) |
 | `server.allow_unregistered_serials` | `True` | accept every cabinet without declaring it |
+| `server.allow_user_registration` | `True` | create an account the first time a card is inserted |
+| `access.admins` | empty | the website's administrators, comma separated (see 9.1) |
+| `access.mode` | `audit` | `audit`: every cabinet is served; `enforce`: only those whose keychip is accepted (see 9.5) |
 | `database.protocol` | `sqlite` | or `mysql` for MariaDB (see 10.3) |
 | `database.name` | `data/arcserver` | the file `data/arcserver.db` |
 | `frontend.enable` / `port` | `True` / `8080` | management website |
-| `frontend.secret` | a long string | protects the website's sessions: put any long random text |
+| `frontend.secret` | empty | the key of the website's sessions. Empty: a new key at each start, so you sign in again afterwards. Otherwise 32 bytes in base64 (Linux: `openssl rand -base64 32`) |
 | `billing.port` / `bind_port` | `8443` / `8443` | HTTPS billing for SEGA games |
 | `aimedb.port` | `22345` | Aime card server |
 | `aimedb.key` | `Copyright(C)SEGA` | Aime protocol key (do not change) |
@@ -215,18 +234,22 @@ If you change a port, change it in the emulators and in the firewall too.
 
 ### 4.2 One file per game
 
-Each game has its own file, with at least `server.enable: True` (set it to `False` to turn a game off):
+Each game has its own file, with at least `server.enable: True`. To turn a game off, the website's **Games**
+page is the easiest way (see 9.2); you can also write `False` here:
 
 | File | Game(s) | Useful settings |
 |---|---|---|
 | `idz.yaml` | Initial D Zero | `server.news` (text shown on the cabinet), ports `userdb` 10000, `match` 10010, `echo` 10020 |
-| `id8.yaml` | Initial D 8 / 7 / 6 | ports `store_monitor` 51457 (UDP), `store_monitor_bind` (= `store_monitor` by default), `store_db` 51783 (TCP), `store_db_bind` (= `store_db` when native); `timing.first_byte_wait_ms` |
+| `id8.yaml` | Initial D 8 / 7 / 6 | ports `store_monitor` 51457 (UDP), `store_monitor_bind` (= `store_monitor` by default), `store_db` 51783 (TCP), `store_db_bind` (= `store_db` when native); `timing.first_byte_wait_ms`; `games: id6: False` (or `id7`, `id8`) turns just one of the three off |
 | `id45.yaml` | Initial D 4 / 5 export | `export_country`: CHN, HKG, KOR, MYS, SGP or TWN (not JPN, which these versions refuse) |
-| `idac.yaml` | Initial D THE ARCADE | seasons, events, rounds (see ARTEMiS's example for every key) |
+| `idac.yaml` | Initial D THE ARCADE | seasons, events, rounds; the website's events page is the easiest way (see 9.3) |
 | `swdc.yaml` | SEGA World Drivers Championship | nothing to change |
 | `mkdx.yaml` | Mario Kart Arcade GP DX | nothing to change |
 | `wangan.yaml` | Wangan Midnight MT6 / 6R / 6RR | `server.port` 9002, `game.shop_name`, `game.country` |
 | `rawthrills.yaml` | per-card profiles, Battle Gear 4 | `bg4.shop_name`, `bg4.shop_area`, `bg4.plate_area` (ASCII text on the plates) |
+| `supermodel.yaml` | SEGA classics (Supermodel) | nothing to change |
+
+What you set on the website wins over these files (it is kept in `data/`, with the database).
 
 Any key can also be given by an environment variable `CFG_<file>_<section>_<key>`, for example
 `CFG_core_server_hostname=192.168.1.50` (handy with Docker).
@@ -235,8 +258,17 @@ Any key can also be given by an environment variable `CFG_<file>_<section>_<key>
 
 IDAC needs ARTEMiS's data files (`timeRelease_v*.json`, `avatarGacha.json`…), which are not provided here.
 Get the `titles/idac/data` folder from the [ARTEMiS](https://gitea.tendokyu.moe/Hay1tsme/artemis) repository
-and copy its contents into `titles/idac/data/` next to ArcServer. Without them, the log shows "TimeRelease file
-not found" when the cabinet starts.
+and copy its contents into `titles/idac/data/` next to ArcServer. **Then** copy the contents of
+`titles/idac/data-arcserver/` (provided) over it: these are our rounds and events for the recent versions.
+Without ARTEMiS's data, the log shows "TimeRelease file not found" when the cabinet starts.
+
+The log may also report a few missing stamp or round files (`9th_Play_Stamp`, `round_S1R1`…): neither ARTEMiS
+nor this archive has them. The event concerned is simply skipped.
+
+**Port 271.** The game checks its server's address: with a different one, it stops at the start of a race (2.50
+and later). So ArcServer always gives it `http://sdac-gm01.sega-initiald.net:271` and listens on that port by
+itself. There is nothing to set, but TCP port 271 must be free and open in the firewall. windowsloader sends that
+name to ArcServer; for a real cabinet or another loader, see 7.5.
 
 ### 4.4 Certificates
 
@@ -263,6 +295,7 @@ for every other game.
 | Port | Protocol | Service |
 |---|---|---|
 | 80 | TCP | title server, ALL.Net, per-card profiles, NESYS (Battle Gear 4) |
+| 271 | TCP | Initial D THE ARCADE (new in 1.2.0) |
 | 8080 | TCP | website |
 | 8443 | TCP | billing (HTTPS) |
 | 22345 | TCP | Aimedb (Aime cards) |
@@ -338,7 +371,7 @@ At startup, the log should show:
 ```
 LAN edition: billing signing key created at cert/billing.key          (first start only)
 Artemis starting in production mode
-LAN edition: only clients on the local network (...) are served; no online battle
+LAN edition: only clients on the local network (...) are served; no online battle, no national duel
 Created the SQLite database                                            (first start only)
 Title idz serving SDDF
 Title id8 serving SBZZ, SBYD, SBUU
@@ -349,6 +382,8 @@ From another PC on the network:
 
 1. `http://192.168.1.50/` should show **Service OK**.
 2. `http://192.168.1.50:8080/` opens the website.
+3. Create your account on the website and become an administrator (see
+   [9.1](#91-your-account-and-the-administrator)): that is where you set the games, the events and the server's name.
 
 If it only works on the server itself, it is the firewall (section 5). If a port is already taken (another web
 server on port 80, for example), the log says so at startup: stop the other program or change the port.
@@ -379,6 +414,7 @@ TITLE_PORT = 80                 ; the server.port port
 AIME_ACCESS_CODE = 01234567890123456789   ; virtual card (if there is no reader)
 CARD_READER = PCSC              ; real reader (see section 8)
 CARD_READER_DEVICE =            ; empty = the first reader found
+KEYCHIP =                       ; the cabinet's own, only if the server is in enforce mode (see 9.5)
 ```
 
 The sections' short names: `initiald8`, `initiald7`, `initiald6`, `idz`, `swdc`… (the ones the "Game options"
@@ -390,6 +426,8 @@ Per game:
   (`USERDB_PORT` = 10000 by default).
 - **Initial D 8 / 7 / 6**: `TITLE_SERVER = ARTEMIS`; the cabinet finds its server box and its store database on
   ArcServer. With no card yet, buy one in the game: it will be kept under your card number.
+- **Initial D THE ARCADE**: `TITLE_SERVER = ARTEMIS`, and the IDAC data on the server (see 4.3). Online battles find
+  nobody in this edition; story, time trial and theory work with the card.
 - **SEGA World Drivers Championship**: `TITLE_SERVER = ARTEMIS`. To link several PCs: `LINK` = the list of the
   cabinets' PC IPs, the main one first, the same line on every PC.
 - **Mario Kart Arcade GP DX**: `AUTH_SERVER = 192.168.1.50` (the cabinet's authentication daemon is pointed at
@@ -452,11 +490,25 @@ to ArcServer's IP, with a local DNS server (Pi-hole, dnsmasq, Unbound, or your r
 |---|---|
 | `naominet.jp`, `ib.naominet.jp` | ArcServer's IP (ALL.Net: port 80; billing: port 8443) |
 | `aime.naominet.jp` | ArcServer's IP (port 22345) |
+| `sdac-gm01.sega-initiald.net` | ArcServer's IP (Initial D THE ARCADE, port 271) |
 
 And in the cabinet's network settings: gateway and DNS = your router / your local DNS.
 
 With segatools, it is the `[dns]` section of `segatools.ini` (`default=192.168.1.50`) and the `[keychip]`
 section (`subnet` = your arcade's network, for example `192.168.1.0`).
+
+This way has not been tried with 1.2.0: our tests go through windowsloader.
+
+### 7.6 Supermodel: the SEGA classics
+
+With a Supermodel build that has this option, add to the command line:
+
+```
+-score-server=192.168.1.50:80 -score-cabinet=CABINET1
+```
+
+`-score-cabinet` is this cabinet's name, shown on the website. Scores are sent when a table changes, and the best
+ones of every cabinet come back into the game.
 
 ---
 
@@ -506,12 +558,84 @@ The AIC Pico reader reads badges written by Badge NFC very well (they are real A
 
 ---
 
-## 9. The website
+## 9. The website and administration
 
-`http://<server IP>:8080/` (if `frontend.enable: True`): sign-up and sign-in, linking a card to an account,
-changing the player name and password, Initial D THE ARCADE and SWDC rankings, and an admin area (accounts,
-cards, arcades, cabinets, log). It is only served to machines on the local network. Remember to fill in
-`frontend.secret` in `core.yaml`.
+`http://<server IP>:8080/` (if `frontend.enable: True`), only served to machines on the local network. It shows
+every game's rankings (by course, by season for THE ARCADE) and each player's profile and cards. It is available
+in English, French and other languages, and fits a phone's screen.
+
+### 9.1 Your account and the administrator
+
+1. On the website: **Sign in** > **Create an account**.
+2. In `config/core.yaml`, write your player name in `access.admins` (several: comma separated):
+
+   ```yaml
+   access:
+     admins: "marie"
+   ```
+3. Restart ArcServer, then sign in again: the **Administration** menu appears.
+
+Players create their accounts the same way. On the access request page they can declare their card, or ask for a
+virtual card or a keychip; you accept or refuse in Administration > access to the server. This is optional: a card
+inserted on a cabinet works without a website account.
+
+Forgotten password: no e-mail is sent. The administrator opens the player's page, makes a link (24 hours, one use)
+and gives it to them.
+
+### 9.2 "Games" page: turning a game on or off
+
+Administration > **Games**. Untick a game, **save**, then restart the server (there is a button on the page):
+
+- its cabinets are refused at startup: the game shows a server error or starts offline, without cards;
+- it no longer appears on the website;
+- cards, profiles and times are kept, and come back when you turn it on again.
+
+Initial D 6, 7 and 8 are turned off separately. Initial D 4 and 5 go together, and so do the Raw Thrills games and
+the other games' cards.
+
+### 9.3 "Events" page
+
+Administration > **game events**. Changes apply without restarting the server; a game that is already running
+usually sees them after it restarts.
+
+| Game | What you can set |
+|---|---|
+| Initial D THE ARCADE | per season: open rounds, automatic rotation (length, start date, next rounds); per version: stamps, time trials, battle gifts, collaborations, special modes, expansions |
+| Initial D 8 | an arcade time attack: dates, course, time of day, road, title, accepted cars, prizes, stickers and frames |
+| Initial D 7 | the arcade's time attacks, including SEGA's original ones |
+| Initial D 6 | an arcade event |
+| Initial D Zero | race of the month, surprise of the week, 2 on 2, expedition, stamps, daily gift |
+
+At first, Initial D 6, 7 and 8 have no event. The other games have no events on this server.
+
+### 9.4 The server's name and region
+
+Administration > **server name and region**. One name (30 characters, no accents) and one region for every cabinet
+and every game. The games only accept a Japanese prefecture, hence the list. Restart the game to see it.
+
+### 9.5 Keychips: choosing which cabinets are accepted
+
+The keychip is a cabinet's serial number.
+
+- `access.mode: "audit"` (as shipped): **every** cabinet is served. Those without an accepted keychip are only
+  noted in Administration > access to the server.
+- `access.mode: "enforce"`: only the cabinets whose keychip you accepted are served. The loaders' default numbers,
+  which are the same for everyone, are always refused.
+
+At home, `audit` is enough. To move to `enforce`:
+
+1. Administration > access to the server > assign a keychip directly: leave the number empty and it is generated.
+   One keychip per cabinet.
+2. In windowsloader (release of 24 December 2026 or later), the game's `KEYCHIP` option, or the **Tab** menu >
+   "Game options" > the cabinet's keychip.
+3. Check that nothing new is added to the "would be refused" list, then set `mode: "enforce"` and restart.
+
+This mode has not been tried with the LAN edition. To go back: `audit`, then restart.
+
+### 9.6 Ranking of IDAC's special modes
+
+Maô 2nd and similar modes are not ranked by time. You need **one win** to be ranked; then the order follows the
+highest round won, then the gap in metres. We worked this order out from the game: SEGA has not confirmed it.
 
 ---
 
@@ -522,12 +646,19 @@ cards, arcades, cabinets, log). It is only served to machines on the local netwo
 Everything that matters is in three folders: `config/`, `data/` (the `arcserver.db` database) and `cert/`. Stop
 ArcServer and copy them. To restore, put them back next to a new installation.
 
-### 10.2 Updating
+### 10.2 Updating (from 1.0.0 or 1.1.0)
 
-1. Stop ArcServer.
-2. Unzip the new version **over** the old one, or into a new folder where you copy `config/`, `data/` and
-   `cert/` back.
-3. Start it again. New tables are created at startup.
+1. Stop ArcServer and make a copy of its whole folder.
+2. Unzip the new version into a **new** folder. (Over the old one, it would replace your settings.)
+3. Copy into that new folder, from the old one: `data/`, `cert/`, `titles/idac/data/` and your `config/` files.
+   Keep the new `config/` files you did not have (`supermodel.yaml`).
+4. Copy the contents of `titles/idac/data-arcserver/` over `titles/idac/data/`.
+5. Windows: run `open-firewall.bat` again as administrator (port 271 is new). Linux: add 271 to your rules.
+6. Add to your `config/core.yaml` the `access:` part of the new file, with your player name in `admins`.
+7. Start it. The new tables are added to your database; cards, profiles and times are kept.
+
+Your old settings stay valid as they are; missing keys take their default value. To go back to the old version, use
+the copy from step 1, database included.
 
 With Docker: replace the files, then `docker compose up -d --build`.
 
@@ -561,7 +692,13 @@ startup.
 | The card is not read | the emulator's `CARD_READER`, the reader's driver, Windows' "Smart Card" service running (PC/SC) |
 | Initial D 8: "DB server" fails | ports 51783 TCP and 51784 UDP; if the cabinet is slow to answer, raise `timing.first_byte_wait_ms` to 300 in `id8.yaml` |
 | IDAC: "TimeRelease file not found" | IDAC data missing (4.3) |
+| IDAC: the game stops at the start of a race | version 1.1.0, or port 271 taken by another program ("Port 271 unavailable" in the log) |
+| IDAC: "offline" at startup | port 271 closed in the firewall, or the name `sdac-gm01.sega-initiald.net` missing from the DNS (7.5); otherwise restart the game |
 | IDAC: online battle finds nobody | normal: no online play in the LAN edition |
+| Initial D 8: error 5112 when making a card | `hostname` must be the server's IP on the local network, and port 51783 open |
+| A game is refused at startup | it is off in the Games page (9.2), or `access.mode` is `enforce` without an accepted keychip (9.5) |
+| No Administration menu | name missing from `access.admins`, server not restarted, or not signed in again (9.1) |
+| The website asks to sign in again after each start | normal with an empty `frontend.secret` (4.1) |
 | Everything is slow | `is_develop: False` in `core.yaml` |
 
 For a bug report: the day's file in `logs/`, with `is_develop: True` while you reproduce the problem. Read it

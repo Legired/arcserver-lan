@@ -14,22 +14,26 @@ This repository contains **only the binaries** (in the [releases](../../releases
 
 ## Games
 
-Initial D Zero, Initial D 8 Infinity (and ID7 / ID6 card routes), Initial D 4 / 5 export, Initial D THE ARCADE,
+Initial D Zero, Initial D 8 Infinity, 7 AAX and 6 AA, Initial D 4 / 5 export, Initial D THE ARCADE,
 SEGA World Drivers Championship, Mario Kart Arcade GP DX (partial), Wangan Midnight Maximum Tune 6 / 6R / 6RR, and
 the per-card profiles of Batman, Dirty Drivin', Fast & Furious, Wacky Races, Battle Gear 4 Tuned, F-Zero AX and
-Club Kart. Each game's status is in the [guide](TUTORIAL.md#1-supported-games).
+Club Kart, and the scores of the SEGA Model 2 / Model 3 classics. Each game's status is in the [guide](TUTORIAL.md#1-supported-games).
 
-## New in 1.1.0
+## New in 1.2.0
 
-- ArcServer can run on a cabinet's PC (the "master"): the `ports.store_monitor_bind` option in
-  `config/id8.yaml`, with windowsloader's `SERVER_PORT_SHIFT = 10000` on each Initial D 6 / 7 / 8 cabinet.
-  Not tested on a cabinet yet, and the windowsloader option is coming in a future release. See the
-  [guide, section 5.1](TUTORIAL.md#51-arcserver-on-a-cabinets-pc-master). Without these settings, nothing changes.
+- **Games** page in the administration: each game can be turned on or off, with its data kept.
+- Initial D 6 and 7 completed, events set on the website (THE ARCADE, 8, 7, 6, Zero).
+- Initial D THE ARCADE: the stop at the start of a race is fixed, versions 3.00 to 3.21 completed.
+- New website, rankings for every game, scores of the SEGA classics (Supermodel).
+- Sign-up, server name and region, keychips.
+
+Details: [release notes](https://github.com/Legired/arcserver-lan/releases/tag/v1.2.0-lan). Updating from 1.1.0:
+[guide, section 10.2](TUTORIAL.md#102-updating-from-100-or-110).
 
 ## LAN edition
 
 - Only machines on the local network (10/8, 172.16/12, 192.168/16, loopback) are served; everything else is refused.
-- No online battles (Initial D THE ARCADE's matching is turned off, no UDP relay).
+- No online battles (Initial D THE ARCADE's matching and Initial D 6 / 7 / 8's national duel are off, no UDP relay).
 - Built-in SQLite database, certificates created on the first start: nothing else to install.
 
 Games, names and trademarks belong to their owners. No game files are included. Private, non-commercial use.
